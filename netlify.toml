@@ -1,0 +1,15 @@
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["lib/**"]
+
+[[redirects]]
+  from = "/api/convert"
+  to = "/.netlify/functions/convert"
+  status = 200
+
+[functions."convert"]
+  timeout = 60

@@ -1,0 +1,14 @@
+{
+  "name": "markdown-converter",
+  "version": "1.0.0",
+  "description": "Convert images and PDFs to Markdown using Claude vision",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:vercel": "vercel dev",
+    "dev:netlify": "netlify dev"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

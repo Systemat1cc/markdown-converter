@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>→ Markdown · OCR rigoroso con Claude</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.5.0/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #f8f6f2;
+    --bg-secondary: #efece5;
+    --bg-card: #ffffff;
+    --ink: #1a1815;
+    --ink-secondary: #6b6760;
+    --ink-tertiary: #9a958c;
+    --accent: #1a1815;
+    --accent-bg: #fff3d9;
+    --danger: #c63838;
+    --danger-bg: #fce8e8;
+    --success: #1e7a4a;
+    --success-bg: #e6f4ec;
+    --border: rgba(26, 24, 21, 0.12);
+    --border-strong: rgba(26, 24, 21, 0.28);
+    --radius: 10px;
+    --radius-lg: 14px;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --sans: 'Syne', system-ui, -apple-system, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15130f;
+      --bg-secondary: #1f1c17;
+      --bg-card: #1a1814;
+      --ink: #f0ede5;
+      --ink-secondary: #a5a098;
+      --ink-tertiary: #6b6760;
+      --accent: #f0ede5;
+      --accent-bg: #3d3318;
+      --danger: #e07070;
+      --danger-bg: #3d1818;
+      --success: #6bc593;
+      --success-bg: #18301f;
+      --border: rgba(240, 237, 229, 0.12);
+      --border-strong: rgba(240, 237, 229, 0.28);
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+  }
+
+  header {
+    margin-bottom: 3rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 2rem;
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+
+  .logo h1 {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+    line-height: 1;
+  }
+
+  .logo .arrow {
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--ink-tertiary);
+  }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 9px;
+    border-radius: 4px;
+    background: var(--accent-bg);
+    color: var(--ink);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 500;
+    align-self: center;
+  }
+
+  .tagline {
+    font-size: 14px;
+    color: var(--ink-secondary);
+    font-family: var(--mono);
+    max-width: 480px;
+  }
+
+  .drop-zone {
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg-secondary);
+    margin-bottom: 1.5rem;
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.dragging {
+    border-color: var(--ink);
+    background: var(--accent-bg);
+  }
+
+  .drop-zone input {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .drop-icon {
+    font-size: 36px;
+    color: var(--ink-secondary);
+    margin-bottom: 12px;
+    line-height: 1;
+  }
+
+  .drop-label { font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+  .drop-sub { font-size: 12px; color: var(--ink-tertiary); font-family: var(--mono); }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--ink-tertiary);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .thumb-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+
+  .thumb {
+    width: 76px; height: 76px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 0.5px solid var(--border);
+    background: var(--bg-secondary);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb .pdf-icon { font-size: 28px; color: var(--ink-tertiary); }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .option-card {
+    background: var(--bg-card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s;
+  }
+  .option-card:hover { border-color: var(--border-strong); }
+  .option-card.active {
+    border: 1.5px solid var(--ink);
+    background: var(--accent-bg);
+    padding: 11px 13px;
+  }
+  .option-title { font-size: 13px; font-weight: 500; margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
+  .option-desc { font-size: 11px; color: var(--ink-secondary); font-family: var(--mono); }
+
+  .queue {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 1.5rem;
+  }
+
+  .queue-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .queue-item .name { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .queue-item .size { font-family: var(--mono); font-size: 11px; color: var(--ink-tertiary); }
+  .remove-btn { background: none; border: none; cursor: pointer; color: var(--ink-tertiary); font-size: 16px; padding: 2px; border-radius: 4px; line-height: 1; }
+  .remove-btn:hover { color: var(--danger); }
+
+  .convert-btn {
+    width: 100%;
+    padding: 16px;
+    font-family: var(--sans);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .convert-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .convert-btn:not(:disabled):hover { opacity: 0.9; }
+  .convert-btn:not(:disabled):active { transform: scale(0.99); }
+
+  .progress-wrap {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+    display: none;
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--ink);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .status {
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--ink-secondary);
+    margin-bottom: 1rem;
+    min-height: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .status .spinner {
+    width: 12px; height: 12px;
+    border: 1.5px solid var(--ink-tertiary);
+    border-top-color: var(--ink);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--danger);
+    background: var(--danger-bg);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 1rem;
+    display: none;
+    white-space: pre-wrap;
+    border-left: 3px solid var(--danger);
+  }
+
+  .results { display: flex; flex-direction: column; gap: 16px; }
+
+  .result-card {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--bg-card);
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--bg-secondary);
+    border-bottom: 0.5px solid var(--border);
+  }
+  .result-filename { font-size: 13px; font-weight: 500; font-family: var(--mono); display: flex; align-items: center; gap: 6px; }
+  .result-actions { display: flex; gap: 6px; }
+  .action-btn {
+    font-size: 12px;
+    font-family: var(--sans);
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 0.5px solid var(--border-strong);
+    background: var(--bg-card);
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.1s;
+  }
+  .action-btn:hover { background: var(--bg-secondary); }
+
+  .result-body {
+    padding: 16px 18px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+
+  .usage-line {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-tertiary);
+    padding: 8px 16px;
+    border-top: 0.5px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  footer {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-tertiary);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <h1>Markdown</h1>
+        <span class="arrow">←</span>
+        <h1>OCR</h1>
+        <span class="badge">claude vision</span>
+      </div>
+      <p class="tagline">Converte immagini e PDF in Markdown rigoroso, leggibile da qualsiasi LLM. Ogni pixel, ogni dettaglio.</p>
+    </header>
+
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" multiple accept="image/*,application/pdf" />
+      <div class="drop-icon"><i class="ti ti-upload"></i></div>
+      <div class="drop-label">Trascina file o clicca per caricare</div>
+      <div class="drop-sub">PNG · JPG · WEBP · GIF · PDF</div>
+    </div>
+
+    <div id="filesSection" style="display: none;">
+      <div class="section-label">File in coda</div>
+      <div class="thumb-strip" id="thumbStrip"></div>
+      <div class="queue" id="queue"></div>
+    </div>
+
+    <div class="section-label">Opzioni di conversione</div>
+    <div class="options-grid">
+      <div class="option-card active" data-opt="rigorous">
+        <div class="option-title"><i class="ti ti-scan"></i>Scansione rigorosa</div>
+        <div class="option-desc">Ogni pixel, anche sporco</div>
+      </div>
+      <div class="option-card active" data-opt="tables">
+        <div class="option-title"><i class="ti ti-table"></i>Tabelle</div>
+        <div class="option-desc">Converti in tabelle MD</div>
+      </div>
+      <div class="option-card active" data-opt="code">
+        <div class="option-title"><i class="ti ti-code"></i>Blocchi codice</div>
+        <div class="option-desc">Rileva e formatta</div>
+      </div>
+      <div class="option-card" data-opt="metadata">
+        <div class="option-title"><i class="ti ti-info-circle"></i>Metadati YAML</div>
+        <div class="option-desc">Frontmatter in cima</div>
+      </div>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+    <div class="status" id="statusLine"></div>
+    <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+
+    <button class="convert-btn" id="convertBtn" disabled>
+      <i class="ti ti-wand"></i> Converti in Markdown
+    </button>
+
+    <div class="results" id="results"></div>
+
+    <footer>
+      Powered by Claude Sonnet · <a href="https://docs.claude.com" target="_blank" rel="noopener" style="color: var(--ink-secondary);">docs</a>
+    </footer>
+  </div>
+
+<script>
+const state = {
+  files: [],
+  options: new Set(['rigorous', 'tables', 'code']),
+  converting: false
+};
+
+const $ = id => document.getElementById(id);
+
+// Options toggle
+document.querySelectorAll('.option-card').forEach(card => {
+  card.addEventListener('click', () => {
+    const opt = card.dataset.opt;
+    if (state.options.has(opt)) {
+      state.options.delete(opt);
+      card.classList.remove('active');
+    } else {
+      state.options.add(opt);
+      card.classList.add('active');
+    }
+  });
+});
+
+// File input + drag/drop
+$('fileInput').addEventListener('change', e => addFiles([...e.target.files]));
+const dz = $('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragging'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('dragging'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('dragging');
+  const valid = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/') || f.type === 'application/pdf');
+  addFiles(valid);
+});
+
+$('convertBtn').addEventListener('click', startConversion);
+
+function addFiles(files) {
+  files.forEach(f => {
+    if (!state.files.find(x => x.name === f.name && x.size === f.size)) {
+      state.files.push(f);
+    }
+  });
+  renderAll();
+}
+
+function removeFile(idx) {
+  state.files.splice(idx, 1);
+  renderAll();
+}
+
+function renderAll() {
+  renderQueue();
+  renderThumbs();
+  $('filesSection').style.display = state.files.length ? 'block' : 'none';
+  $('convertBtn').disabled = state.files.length === 0 || state.converting;
+}
+
+function renderQueue() {
+  $('queue').innerHTML = state.files.map((f, i) => {
+    const icon = f.type === 'application/pdf' ? 'ti-file-type-pdf' : 'ti-photo';
+    const size = f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.round(f.size / 1024) + ' KB';
+    return `<div class="queue-item">
+      <i class="ti ${icon}" style="font-size:16px;color:var(--ink-secondary)"></i>
+      <span class="name">${escapeHtml(f.name)}</span>
+      <span class="size">${size}</span>
+      <button class="remove-btn" onclick="removeFile(${i})" aria-label="Rimuovi"><i class="ti ti-x"></i></button>
+    </div>`;
+  }).join('');
+}
+
+function renderThumbs() {
+  const strip = $('thumbStrip');
+  strip.innerHTML = '';
+  state.files.forEach(f => {
+    const div = document.createElement('div');
+    div.className = 'thumb';
+    if (f.type.startsWith('image/')) {
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(f);
+      div.appendChild(img);
+    } else {
+      div.innerHTML = '<i class="ti ti-file-type-pdf pdf-icon"></i>';
+    }
+    strip.appendChild(div);
+  });
+}
+
+function setStatus(msg, withSpinner = false) {
+  const s = $('statusLine');
+  s.innerHTML = msg ? (withSpinner ? '<span class="spinner"></span>' : '') + msg : '';
+}
+
+function setProgress(pct) {
+  const w = $('progressWrap');
+  w.style.display = 'block';
+  $('progressBar').style.width = pct + '%';
+  if (pct >= 100) setTimeout(() => { w.style.display = 'none'; $('progressBar').style.width = '0%'; }, 700);
+}
+
+function showError(msg) {
+  const e = $('errorBox');
+  e.style.display = msg ? 'block' : 'none';
+  e.textContent = msg;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+async function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result.split(',')[1]);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+async function convertFile(file) {
+  const fileData = await fileToBase64(file);
+  const options = {
+    rigorous: state.options.has('rigorous'),
+    tables: state.options.has('tables'),
+    code: state.options.has('code'),
+    metadata: state.options.has('metadata')
+  };
+
+  const resp = await fetch('/api/convert', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ fileData, mediaType: file.type, options })
+  });
+
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+  return data;
+}
+
+function renderResult(file, result) {
+  const mdName = file.name.replace(/\.[^.]+$/, '') + '.md';
+  const card = document.createElement('div');
+  card.className = 'result-card';
+  const enc = encodeURIComponent(result.markdown);
+  const usage = result.usage
+    ? `${result.usage.input_tokens?.toLocaleString() || '–'} input · ${result.usage.output_tokens?.toLocaleString() || '–'} output tokens`
+    : '';
+  card.innerHTML = `
+    <div class="result-header">
+      <span class="result-filename"><i class="ti ti-file-type-md" style="font-size:14px"></i>${escapeHtml(mdName)}</span>
+      <div class="result-actions">
+        <button class="action-btn" data-md="${enc}" data-action="copy"><i class="ti ti-copy"></i> Copia</button>
+        <button class="action-btn" data-md="${enc}" data-action="download" data-name="${escapeHtml(mdName)}"><i class="ti ti-download"></i> Scarica</button>
+      </div>
+    </div>
+    <div class="result-body">${escapeHtml(result.markdown)}</div>
+    ${usage ? `<div class="usage-line">${usage}</div>` : ''}
+  `;
+  card.querySelector('[data-action="copy"]').addEventListener('click', e => copyMd(e.currentTarget));
+  card.querySelector('[data-action="download"]').addEventListener('click', e => downloadMd(e.currentTarget));
+  $('results').appendChild(card);
+}
+
+function copyMd(btn) {
+  const md = decodeURIComponent(btn.dataset.md);
+  navigator.clipboard.writeText(md).then(() => {
+    const orig = btn.innerHTML;
+    btn.innerHTML = '<i class="ti ti-check"></i> Copiato!';
+    setTimeout(() => btn.innerHTML = orig, 1500);
+  });
+}
+
+function downloadMd(btn) {
+  const md = decodeURIComponent(btn.dataset.md);
+  const name = btn.dataset.name;
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 100);
+}
+
+async function startConversion() {
+  if (state.converting || !state.files.length) return;
+  state.converting = true;
+  $('convertBtn').disabled = true;
+  $('results').innerHTML = '';
+  showError('');
+  setProgress(3);
+
+  const files = [...state.files];
+  const errors = [];
+
+  for (let i = 0; i < files.length; i++) {
+    setStatus(`Elaborazione ${i + 1}/${files.length}: ${files[i].name}`, true);
+    setProgress(Math.round(3 + (i / files.length) * 92));
+    try {
+      const result = await convertFile(files[i]);
+      renderResult(files[i], result);
+    } catch (e) {
+      errors.push(`${files[i].name}: ${e.message}`);
+    }
+  }
+
+  setProgress(100);
+  setStatus('');
+  if (errors.length) showError('Errori:\n' + errors.join('\n'));
+  state.converting = false;
+  $('convertBtn').disabled = false;
+}
+
+// Expose for inline onclick
+window.removeFile = removeFile;
+</script>
+</body>
+</html>
